@@ -1,36 +1,59 @@
-name: CI
+
+name: DevOps Assignment CI/CD
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
-permissions:
-  contents: read
+
 
 jobs:
-  test-and-build:
+  build-and-push:
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
+    defaults:
+      run:
+        working-directory: ./devops-assignment
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: 24
-          cache: npm
+          python-version: "3.12"
 
       - name: Install dependencies
-        run: npm ci
+        run: pip install -r requirements.txt
 
       - name: Run tests
-        run: npm test
+        run: python -m unittest discover -s tests -v
+
+      
+      - name: Configure AWS credentials
+        if: github.event_name == 'push'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Login to Amazon ECR
+        if: github.event_name == 'push'
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build Docker image
-        run: docker build -t devops-app:${{ github.sha }} .
+        run: docker build -t payplex-assignment:latest .
 
-      - name: Smoke test container
+      - name: Push Docker image to ECR
+        if: github.event_name == 'push'
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          REPOSITORY: payplex-assignment
         run: |
-          docker run -d --name app -p 3000:3000 devops-app:${{ github.sha }}
-          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/health
-          docker logs app
+          docker tag payplex-assignment:latest $REGISTRY/$REPOSITORY:latest
+          docker push $REGISTRY/$REPOSITORY:latest
