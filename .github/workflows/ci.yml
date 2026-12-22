@@ -15,6 +15,10 @@ jobs:
   build-and-push:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: ./devops-assignment
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
