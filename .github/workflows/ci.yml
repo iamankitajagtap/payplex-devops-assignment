@@ -34,14 +34,12 @@ jobs:
       - name: Run tests
         run: python -m unittest discover -s tests -v
 
-      
-
       - name: Configure AWS credentials
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-        role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-        aws-region: us-east-1
+          role-to-assume: arn:aws:iam::756536536706:role/GitHubActionsECRPushRole
+          aws-region: us-east-1
 
       - name: Login to Amazon ECR
         if: github.event_name == 'push'
@@ -55,7 +53,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
-          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          REPOSITORY: payplex-assignment
         run: |
           docker tag payplex-assignment:latest $REGISTRY/$REPOSITORY:latest
           docker push $REGISTRY/$REPOSITORY:latest
