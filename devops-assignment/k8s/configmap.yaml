@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: devops-assignment-config
+data:
+  APP_MESSAGE: "Hello from Kubernetes!"
+  PORT: "5000"
